@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mass">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Mass 2.0</title>
+
+<style>
+:root{
+  color-scheme: light;
+  --bg:#F5F6F8; --surface:#FFFFFF; --soft:#F0F2F5;
+  --text:#20242B; --muted:#7A828F; --accent:#6C9B83; --on-accent:#0E1A14;
+  --accentSoft:#E5F0E9; --blueSoft:#E9EFF8; --border:#E9EBEF;
+  --shadow:0 5px 22px rgba(32,42,52,.045);
+  --workout-from:#E8F1EB; --workout-to:#F4F7F2; --workout-text:#5E7266;
+  --danger:#B4534B;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#171A1F; --surface:#22262D; --soft:#2B3038;
+  --text:#F0F1F3; --muted:#9AA3AF; --accent:#8DB99E; --on-accent:#0E1A14;
+  --accentSoft:#293C32; --blueSoft:#293544; --border:#343A44;
+  --shadow:0 5px 22px rgba(0,0,0,.12);
+  --workout-from:#293B32; --workout-to:#26332D; --workout-text:#B2C7B8;
+  --danger:#E0857C;
+}
+*{box-sizing:border-box}
+html,body{overscroll-behavior-y:none}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background .2s,color .2s;
+}
+button,input{font:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.logo,.nav-item,.card-label{-webkit-touch-callout:none}
+
+.app{
+  max-width:520px; margin:auto;
+  min-height:100vh; min-height:100dvh;
+  padding:calc(22px + env(safe-area-inset-top)) 20px calc(110px + env(safe-area-inset-bottom));
+}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.logo{font-size:25px;font-weight:800;letter-spacing:-1.2px}
+.logo span{color:var(--accent)}
+.date{color:var(--muted);font-size:13px}
+
+h1{font-size:32px;letter-spacing:-1.2px;line-height:1.12;margin:0 0 8px;font-weight:800}
+.subtitle{color:var(--muted);font-size:14px;margin-bottom:22px}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:22px;padding:20px;margin-bottom:14px;
+  box-shadow:var(--shadow);
+}
+.card-label{
+  color:var(--muted);font-size:12px;font-weight:650;
+  text-transform:uppercase;letter-spacing:.8px;
+}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+
+/* герой */
+.hero{text-align:center;padding:24px 20px}
+.hero-num{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;margin:10px 0 4px}
+.hero-num.over{color:var(--accent)}
+.hero-sub{color:var(--muted);font-size:13px}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:16px}
+.bar>div{height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .35s ease-out}
+
+/* сегменты */
+.segments{display:flex;gap:5px;margin-top:10px}
+.seg{flex:1;height:6px;border-radius:99px;background:var(--soft);transition:background .25s}
+.seg.done{background:var(--accent)}
+
+/* бутылка */
+.water-card{display:flex;align-items:center;gap:16px}
+.bottle{width:58px;flex-shrink:0;border:0;background:none;padding:0}
+.bottle svg{display:block;width:100%;height:auto}
+.water{transform:translateY(calc((1 - var(--level)) * 120px));transition:transform .45s cubic-bezier(.34,1.4,.64,1)}
+.water-fill{fill:var(--accent);opacity:.9}
+.wave{fill:var(--accent);opacity:.45;animation:waveShift 2.6s linear infinite}
+.wave-b{opacity:.25;animation-duration:3.9s;animation-direction:reverse}
+@keyframes waveShift{to{transform:translateX(-32px)}}
+.bottle-outline{fill:none;stroke:var(--border);stroke-width:3}
+.bottle-cap{fill:var(--muted);opacity:.5}
+.bottle.splash svg{animation:wobble .55s ease}
+@keyframes wobble{20%{transform:rotate(-3deg)}45%{transform:rotate(2.4deg)}70%{transform:rotate(-1.4deg)}100%{transform:rotate(0)}}
+.water-info{flex:1;min-width:0}
+.water-num{font-size:24px;font-weight:800;letter-spacing:-.8px}
+
+/* кнопки */
+.primary{
+  background:var(--accent);color:var(--on-accent);border:0;
+  padding:13px 19px;border-radius:14px;font-weight:700;
+  transition:transform .12s;
+}
+.primary:active{transform:scale(.97)}
+.action{
+  border:0;background:var(--accentSoft);color:var(--accent);
+  border-radius:12px;padding:11px 14px;font-weight:700;
+  transition:transform .12s;
+}
+.action:active{transform:scale(.97)}
+.action.ghost{background:var(--soft);color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:99px;padding:9px 13px;font-size:13px;font-weight:600;
+}
+.chip:active{background:var(--soft)}
+
+/* инпуты */
+label.field{display:block;margin-top:14px}
+label.field .card-label{display:block;margin-bottom:6px}
+input[type=number],input[type=text],input[type=date]{
+  width:100%;border:1px solid var(--border);background:var(--soft);
+  padding:13px;border-radius:12px;color:var(--text);
+  font-size:16px;outline:none;transition:border-color .15s;
+}
+input:focus{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:8px}
+.stepper-btn{
+  width:44px;height:44px;border-radius:12px;border:1px solid var(--border);
+  background:var(--soft);color:var(--text);font-size:20px;font-weight:700;
+  flex-shrink:0;
+}
+.stepper input{text-align:center;margin:0}
+
+/* чек-лист */
+.cl{list-style:none;margin:12px 0 0;padding:0}
+.cl li{
+  display:flex;align-items:center;gap:12px;padding:11px 4px;
+  border-radius:10px;cursor:pointer;
+}
+.cl li.auto{cursor:default}
+.cl li:active:not(.auto){background:var(--soft)}
+.box{
+  width:22px;height:22px;border-radius:7px;border:2px solid var(--border);
+  flex-shrink:0;position:relative;transition:background .18s,border-color .18s;
+}
+.cl li[aria-checked="true"] .box{background:var(--accent);border-color:var(--accent)}
+.cl li[aria-checked="true"] .box::after{
+  content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;
+  border:solid var(--on-accent);border-width:0 2px 2px 0;
+  transform:rotate(45deg) scale(0);animation:checkPop .18s forwards;
+}
+@keyframes checkPop{to{transform:rotate(45deg) scale(1)}}
+.cl-label{font-size:15px;font-weight:600}
+.cl-auto{margin-left:auto;font-size:11px;color:var(--muted);opacity:.7}
+
+/* история */
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list li{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 0;border-bottom:1px solid var(--border);font-size:14px;
+}
+.list li:last-child{border-bottom:0}
+.list .val{font-weight:700}
+.del{
+  border:0;background:transparent;color:var(--danger);
+  font-size:18px;padding:6px 10px;border-radius:8px;
+}
+
+/* спарклайн */
+.spark{width:100%;height:64px;display:block;margin-top:12px;overflow:visible}
+
+/* вызовы */
+.ch{border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:12px;background:var(--surface)}
+.ch-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ch-title{font-size:16px;font-weight:700}
+.ch-why{font-size:12px;color:var(--muted);margin-top:4px}
+.ch-streak{font-size:28px;font-weight:800;letter-spacing:-1px;margin-top:10px}
+.ch-meta{font-size:12px;color:var(--muted)}
+
+/* навбар */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:var(--surface);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;justify-content:center;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+.nav-inner{width:100%;max-width:500px;display:flex;justify-content:space-around}
+.nav-item{
+  border:0;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:10px;font-weight:600;padding:6px 2px;min-width:56px;
+  transition:color .15s;
+}
+.nav-item.active{color:var(--accent);font-weight:800}
+.nav-item svg{width:20px;height:20px;display:block}
+
+.page{display:none;animation:pageIn .2s ease-out}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* тост */
+#toast{
+  position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));
+  transform:translate(-50%,20px);z-index:80;
+  background:var(--text);color:var(--bg);
+  padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  max-width:88vw;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* дыхание */
+.breath{
+  position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:24px;
+  background:color-mix(in srgb,var(--bg) 94%,transparent);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.breath[hidden]{display:none}
+.breath-core{
+  width:min(62vw,240px);height:min(62vw,240px);border-radius:50%;
+  background:var(--accent);opacity:.85;
+  transform:scale(1);transform-origin:center;
+  will-change:transform;
+}
+.breath-label{font-size:18px;font-weight:700;letter-spacing:.5px}
+.breath-exit{
+  position:absolute;top:calc(18px + env(safe-area-inset-top));right:18px;
+  width:42px;height:42px;border:0;border-radius:50%;
+  background:var(--soft);color:var(--muted);font-size:20px;
+}
+.breath-sub{font-size:13px;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+@media (max-width:360px){
+  .app{padding-left:15px;padding-right:15px}
+  .nav-item{min-width:50px;font-size:9px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<header>
+  <div class="logo">mass<span>.</span></div>
+  <div class="date" id="todayDate"></div>
+</header>
+
+<main>
+  <!-- СЕГОДНЯ -->
+  <section class="page active" id="page-today">
+    <h1>Твой день.</h1>
+    <div class="subtitle">Осталось добрать до цели.</div>
+
+    <div class="card hero">
+      <div class="card-label">Осталось калорий</div>
+      <div class="hero-num" id="heroCal">—</div>
+      <div class="hero-sub" id="heroCalSub"></div>
+      <div class="bar"><div id="heroBar"></div></div>
+    </div>
+
+    <div class="card" id="proteinCard">
+      <div class="card-label">Белок</div>
+      <div class="value" id="proteinLeft" style="font-size:22px;margin-top:6px">—</div>
+      <div class="segments" id="proteinSegs" role="img"></div>
+    </div>
+
+    <div class="card water-card">
+      <button class="bottle" id="bottle" aria-label="Добавить 250 мл воды" data-act="water" data-amt="250">
+        <svg viewBox="0 0 64 120" aria-hidden="true">
+          <defs>
+            <clipPath id="bottleClip">
+              <path d="M24 6h16v10c9 4 14 11 14 22v62c0 8-6 14-14 14H24c-8 0-14-6-14-14V38c0-11 5-18 14-22z"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#bottleClip)">
+            <g class="water" id="waterGroup">
+              <rect class="water-fill" x="0" y="0" width="64" height="120"/>
+              <path class="wave" d="M-32 8 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V120 H-32Z"/>
+              <path class="wave wave-b" d="M-32 8 q8 6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V120 H-32Z"/>
+            </g>
+          </g>
+          <path class="bottle-outline" d="M24 6h16v10c9 4 14 11 14 22v62c0 8-6 14-14 14H24c-8 0-14-6-14-14V38c0-11 5-18 14-22z"/>
+          <path class="bottle-cap" d="M21 0h22v7H21z"/>
+        </svg>
+      </button>
+      <div class="water-info">
+        <div class="water-num" id="waterNum">0.00 л</div>
+        <div class="small muted" id="waterTarget">из 2.5 л</div>
+        <div class="chips">
+          <button class="chip" data-act="water" data-amt="250">+250</button>
+          <button class="chip" data-act="water" data-amt="500">+500</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Сон и самочувствие</div>
+      <div class="row-sub" style="margin-top:8px">Часов сна</div>
+      <div class="stepper">
+        <button class="stepper-btn" data-act="sleep" data-dir="-1" aria-label="Меньше">−</button>
+        <input id="sleepInput" type="text" inputmode="decimal" placeholder="7.5" aria-label="Часы сна">
+        <button class="stepper-btn" data-act="sleep" data-dir="1" aria-label="Больше">+</button>
+      </div>
+      <div class="row-sub" style="margin-top:16px">Самочувствие</div>
+      <div class="chips" id="wellChips"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Чек-лист дня</div>
+      <div class="small muted" id="clCount" style="margin-top:6px" aria-live="polite">0 из 7</div>
+      <ul class="cl" id="checklist"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Пауза</div>
+      <p class="row-sub" style="margin:8px 0 14px">Дыхание 4-4-6-2, пять циклов, около 80 секунд.</p>
+      <button class="action" data-act="breath">Начать дыхание</button>
+    </div>
+  </section>
+
+  <!-- ПИТАНИЕ -->
+  <section class="page" id="page-nutrition">
+    <h1>Питание.</h1>
+    <div class="subtitle">Добавляй еду — остаток считается сразу.</div>
+
+    <div class="card">
+      <div class="card-label">Быстрое добавление</div>
+      <div class="chips" id="presetChips"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Свой ввод</div>
+      <label class="field"><span class="card-label">Калории</span>
+        <input id="inCal" type="number" inputmode="numeric" placeholder="600">
+      </label>
+      <label class="field"><span class="card-label">Белок, г</span>
+        <input id="inProt" type="number" inputmode="decimal" placeholder="35">
+      </label>
+      <label class="field"><span class="card-label">Жиры, г</span>
+        <input id="inFat" type="number" inputmode="decimal" placeholder="20">
+      </label>
+      <label class="field"><span class="card-label">Углеводы, г</span>
+        <input id="inCarb" type="number" inputmode="decimal" placeholder="70">
+      </label>
+      <div class="small muted" id="liveHint" style="margin-top:12px"></div>
+      <button class="primary" id="addFoodBtn" style="margin-top:14px;width:100%">Добавить</button>
+      <button class="action ghost" id="repeatYesterday" style="margin-top:10px;width:100%">Повторить вчерашнее</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Съедено сегодня</div>
+      <div class="list" id="todayTotals"></div>
+    </div>
+  </section>
+
+  <!-- ПРОГРЕСС -->
+  <section class="page" id="page-progress">
+    <h1>Прогресс.</h1>
+    <div class="subtitle">Вес и динамика без вранья.</div>
+
+    <div class="card">
+      <div class="card-label">Вес за 30 дней</div>
+      <div id="sparkWrap"></div>
+      <div class="small muted" id="sparkMeta" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Записать вес</div>
+      <label class="field"><span class="card-label">Кг</span>
+        <input id="weightInput" type="number" inputmode="decimal" step="0.1" placeholder="72.5">
+      </label>
+      <button class="primary" id="saveWeightBtn" style="margin-top:12px;width:100%">Записать</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">История</div>
+      <ul class="list" id="weightHistory"></ul>
+    </div>
+  </section>
+
+  <!-- ВЫЗОВЫ -->
+  <section class="page" id="page-challenges">
+    <h1>Вызовы.</h1>
+    <div class="subtitle">Держи 3–4 активных, не больше.</div>
+
+    <div id="challengeList"></div>
+
+    <div class="card">
+      <div class="card-label">Новый вызов</div>
+      <label class="field"><span class="card-label">Что</span>
+        <input id="chTitle" type="text" placeholder="Белок 6/7" maxlength="40">
+      </label>
+      <label class="field"><span class="card-label">Зачем</span>
+        <input id="chWhy" type="text" placeholder="без белка масса не растёт" maxlength="60">
+      </label>
+      <label class="field"><span class="card-label">Тип</span>
+        <select id="chType" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:16px;margin-top:6px">
+          <option value="protein">Белок в норме</option>
+          <option value="water">Вода в норме</option>
+          <option value="calories">Калории в норме</option>
+          <option value="sleep">Сон 7+</option>
+          <option value="train">Тренировка</option>
+          <option value="abstain">Воздержание (без X)</option>
+        </select>
+      </label>
+      <label class="field"><span class="card-label">Дней в неделю (для цели)</span>
+        <input id="chTarget" type="number" inputmode="numeric" value="6" min="1" max="7">
+      </label>
+      <button class="primary" id="addChallengeBtn" style="margin-top:14px;width:100%">Добавить вызов</button>
+    </div>
+  </section>
+
+  <!-- ПРОФИЛЬ -->
+  <section class="page" id="page-profile">
+    <h1>Профиль.</h1>
+    <div class="subtitle">Цели и настройки.</div>
+
+    <div class="card">
+      <div class="card-label">Цели</div>
+      <label class="field"><span class="card-label">Калории, ккал</span>
+        <input id="goalCal" type="number" inputmode="numeric">
+      </label>
+      <label class="field"><span class="card-label">Белок, г</span>
+        <input id="goalProt" type="number" inputmode="numeric">
+      </label>
+      <label class="field"><span class="card-label">Вода, мл</span>
+        <input id="goalWater" type="number" inputmode="numeric">
+      </label>
+      <label class="field"><span class="card-label">Целевой вес, кг</span>
+        <input id="goalWeight" type="number" inputmode="decimal" step="0.1">
+      </label>
+      <button class="primary" id="saveGoalsBtn" style="margin-top:14px;width:100%">Сохранить цели</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Тема</div>
+      <div class="chips" id="themeChips" style="margin-top:12px">
+        <button class="chip" data-act="theme" data-theme="auto">Авто</button>
+        <button class="chip" data-act="theme" data-theme="light">Светлая</button>
+        <button class="chip" data-act="theme" data-theme="dark">Тёмная</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Данные</div>
+      <p class="row-sub" style="margin:8px 0 14px">Экспорт в Файлы или импорт копии.</p>
+      <button class="action" id="exportBtn" style="width:100%">Экспортировать</button>
+      <button class="action ghost" id="importBtn" style="width:100%;margin-top:10px">Импортировать</button>
+      <input id="importFile" type="file" accept="application/json" hidden>
+      <button class="action ghost" id="resetTodayBtn" style="width:100%;margin-top:10px">Очистить сегодня</button>
+    </div>
+  </section>
+</main>
+</div>
+
+<nav>
+  <div class="nav-inner">
+    <button class="nav-item active" data-act="nav" data-page="today" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      Сегодня
+    </button>
+    <button class="nav-item" data-act="nav" data-page="nutrition">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a3 3 0 006 0V3"/><path d="M10 11v10"/><path d="M17 3v18"/></svg>
+      Питание
+    </button>
+    <button class="nav-item" data-act="nav" data-page="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 7-9"/><path d="M20 6h-4M20 6v4"/></svg>
+      Прогресс
+    </button>
+    <button class="nav-item" data-act="nav" data-page="challenges">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 5 6 5 10a5 5 0 01-10 0c0-2 1-3 2-5 1 2 2 2 3-5z"/></svg>
+      Вызовы
+    </button>
+    <button class="nav-item" data-act="nav" data-page="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+      Профиль
+    </button>
+  </div>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="breath" id="breath" hidden>
+  <button class="breath-exit" id="breathExit" aria-label="Завершить">×</button>
+  <div class="breath-core" id="breathCore"></div>
+  <div class="breath-label" id="breathLabel">приготовься</div>
+  <div class="breath-sub" id="breathSub"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "mass_v3", OLD_KEY = "mass20_light_prototype", OLD_THEME = "mass20_theme", SCHEMA = 3;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
+  function todayKey(d) {
+    d = d || new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  }
+  function dateOffset(days) {
+    var d = new Date(); d.setDate(d.getDate() + days); return d;
+  }
+  function daysBetween(a, b) {
+    var pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+    return Math.round((new Date(pb[0], pb[1] - 1, pb[2]) - new Date(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+
+  function emptyDay() {
+    return { water: 0, food: { calories: 0, protein: 0, fat: 0, carbs: 0 }, meals: 0, checklist: {}, workout: { done: [] } };
+  }
+  function defaultData() {
+    return {
+      v: SCHEMA,
+      profile: { targetCalories: 2800, targetProtein: 150, targetWater: 2500, goalWeight: null },
+      theme: "auto",
+      days: {},
+      presets: [
+        { name: "Завтрак", c: 600, p: 35, f: 20, cb: 70 },
+        { name: "Творог 200 г", c: 220, p: 36, f: 6, cb: 6 },
+        { name: "Орехи 50 г", c: 300, p: 10, f: 26, cb: 8 },
+        { name: "Гейнер", c: 500, p: 30, f: 6, cb: 84 },
+        { name: "Молоко 500 мл", c: 300, p: 16, f: 16, cb: 24 }
+      ],
+      challenges: []
+    };
+  }
+
+  function normalizeDay(d) {
+    if (!d || typeof d !== "object") d = {};
+    var e = emptyDay();
+    e.water = num(d.water);
+    e.meals = num(d.meals);
+    e.sleep = d.sleep != null && d.sleep !== "" ? num(d.sleep) : null;
+    e.wellbeing = d.wellbeing != null ? num(d.wellbeing) : null;
+    e.weight = d.weight != null && d.weight !== "" ? num(d.weight) : null;
+    e.breathing = d.breathing || null;
+    if (d.food && typeof d.food === "object") {
+      e.food = {
+        calories: num(d.food.calories), protein: num(d.food.protein),
+        fat: num(d.food.fat), carbs: num(d.food.carbs)
+      };
+    }
+    if (d.checklist && typeof d.checklist === "object") e.checklist = d.checklist;
+    if (d.workout && Array.isArray(d.workout.done)) e.workout = { done: d.workout.done };
+    return e;
+  }
+
+  function normalize(d) {
+    var base = defaultData();
+    if (!d || typeof d !== "object") return base;
+    base.profile = Object.assign(base.profile, d.profile || {});
+    base.theme = d.theme === "light" || d.theme === "dark" ? d.theme : "auto";
+    base.days = {};
+    if (d.days && typeof d.days === "object") {
+      Object.keys(d.days).forEach(function (k) { base.days[k] = normalizeDay(d.days[k]); });
+    }
+    if (Array.isArray(d.presets)) base.presets = d.presets;
+    if (Array.isArray(d.challenges)) base.challenges = d.challenges;
+    base.v = SCHEMA;
+    return base;
+  }
+
+  function migrate() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (raw) {
+      try {
+        var p = JSON.parse(raw);
+        if (p && typeof p === "object") return normalize(p);
+      } catch (e) {}
+    }
+
+    var d = defaultData();
+    var legacy = null;
+    try { legacy = JSON.parse(localStorage.getItem(OLD_KEY) || "null"); } catch (e) {}
+
+    if (legacy && typeof legacy === "object") {
+      var today = todayKey();
+      var day = emptyDay();
+      if (legacy.water && legacy.waterDate === today) day.water = num(legacy.water);
+      if (legacy.nutrition) {
+        day.food = {
+          calories: num(legacy.nutrition.calories), protein: num(legacy.nutrition.protein),
+          fat: num(legacy.nutrition.fat), carbs: num(legacy.nutrition.carbs)
+        };
+        if (day.food.calories > 0) day.meals = 1;
+      }
+      if (Array.isArray(legacy.weights)) {
+        legacy.weights.forEach(function (w) {
+          if (!w || !w.date) return;
+          var ex = d.days[w.date] || emptyDay();
+          ex.weight = num(w.value);
+          d.days[w.date] = ex;
+        });
+      }
+      if (legacy.weight) day.weight = num(legacy.weight);
+      if (legacy.goal) d.profile.goalWeight = num(legacy.goal);
+      if (day.water > 0 || day.food.calories > 0 || day.weight != null) {
+        d.days[today] = normalizeDay(Object.assign({}, d.days[today] || {}, day));
+      }
+      try {
+        var t = localStorage.getItem(OLD_THEME);
+        if (t === "dark" || t === "light") d.theme = t;
+      } catch (e) {}
+    }
+    return d;
+  }
+
+  var data;
+  try { data = migrate(); } catch (e) { data = defaultData(); }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch (e) { toast("Не удалось сохранить"); }
+  }
+
+  function getDay(key, create) {
+    var d = data.days[key];
+    if (!d && create) { d = emptyDay(); data.days[key] = d; }
+    return d;
+  }
+  function today() { return getDay(todayKey(), true); }
+
+  /* ---------- ТОСТ ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------- ТЕМА ---------- */
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function resolvedTheme() {
+    if (data.theme === "auto") return mq.matches ? "dark" : "light";
+    return data.theme;
+  }
+  function applyTheme() {
+    var t = resolvedTheme();
+    document.documentElement.dataset.theme = t;
+    $("#themeColor").content = t === "dark" ? "#171A1F" : "#F5F6F8";
+    $$("#themeChips .chip").forEach(function (c) {
+      var on = c.dataset.theme === data.theme;
+      c.style.background = on ? "var(--accent)" : "";
+      c.style.color = on ? "var(--on-accent)" : "";
+      c.style.borderColor = on ? "var(--accent)" : "";
+    });
+  }
+  mq.addEventListener("change", function () { if (data.theme === "auto") applyTheme(); });
+
+  /* ---------- ЦИФРЫ ---------- */
+  function animateNumber(el, to) {
+    var from = parseInt(el.dataset.val || "0", 10);
+    if (!isFinite(from)) from = 0;
+    el.dataset.val = String(to);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) {
+      el.textContent = String(to);
+      return;
+    }
+    var t0 = performance.now(), dur = 300;
+    function tick(now) {
+      var t = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(from + (to - from) * e));
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- ЧЕК-ЛИСТ ---------- */
+  var CHECK = [
+    { id: "meals", label: "4 приёма пищи", auto: true },
+    { id: "protein", label: "Белок в норме", auto: true },
+    { id: "water", label: "Вода в норме", auto: true },
+    { id: "weight", label: "Взвесился", auto: true },
+    { id: "sleep", label: "Сон 7+", auto: true },
+    { id: "train", label: "Тренировка", auto: true },
+    { id: "creatine", label: "Креатин", auto: false }
+  ];
+
+  function checklistState(day) {
+    var p = data.profile;
+    var auto = {
+      meals: (day.meals || 0) >= 4,
+      protein: (day.food.protein || 0) >= p.targetProtein,
+      water: (day.water || 0) >= p.targetWater,
+      weight: day.weight != null,
+      sleep: (day.sleep || 0) >= 7,
+      train: (day.workout && day.workout.done.length) > 0
+    };
+    var res = {};
+    CHECK.forEach(function (it) {
+      res[it.id] = it.auto ? Boolean(auto[it.id]) : Boolean(day.checklist[it.id]);
+    });
+    return res;
+  }
+
+  /* ---------- ВОДА ---------- */
+  function updateBottle(waterMl, targetMl, splash) {
+    var b = $("#bottle");
+    if (!b) return;
+    var level = Math.max(0, Math.min(1, waterMl / (targetMl || 2500)));
+    b.style.setProperty("--level", level.toFixed(3));
+    if (splash) {
+      b.classList.remove("splash");
+      void b.offsetWidth;
+      b.classList.add("splash");
+    }
+  }
+
+  /* ---------- РЕНДЕР ---------- */
+  function renderToday(splash) {
+    var key = todayKey();
+    var day = getDay(key) || emptyDay();
+    var p = data.profile;
+
+    var eaten = day.food.calories || 0;
+    var left = Math.max(0, p.targetCalories - eaten);
+    var over = eaten > p.targetCalories;
+
+    var hero = $("#heroCal");
+    animateNumber(hero, left);
+    hero.classList.toggle("over", over);
+    $("#heroCalSub").textContent = over
+      ? "перебор " + Math.round(eaten - p.targetCalories) + " ккал"
+      : "из " + p.targetCalories + " · съедено " + Math.round(eaten);
+    $("#heroBar").style.width = Math.min(100, (eaten / p.targetCalories) * 100).toFixed(1) + "%";
+
+    var prot = day.food.protein || 0;
+    var protLeft = Math.max(0, p.targetProtein - prot);
+    $("#proteinLeft").textContent = protLeft > 0
+      ? "осталось " + Math.round(protLeft) + " г"
+      : "норма взята · " + Math.round(prot) + " г";
+
+    var segs = $("#proteinSegs");
+    segs.innerHTML = "";
+    var per = p.targetProtein / 4;
+    for (var i = 0; i < 4; i++) {
+      var s = document.createElement("span");
+      s.className = "seg" + (prot >= per * (i + 1) ? " done" : "");
+      segs.appendChild(s);
+    }
+    segs.setAttribute("aria-label", "Белок: " + Math.round(prot) + " из " + p.targetProtein + " г");
+
+    $("#waterNum").textContent = (day.water / 1000).toFixed(2) + " л";
+    $("#waterTarget").textContent = "из " + (p.targetWater / 1000).toFixed(1) + " л";
+    updateBottle(day.water, p.targetWater, splash);
+
+    var sl = $("#sleepInput");
+    if (document.activeElement !== sl) sl.value = day.sleep != null ? String(day.sleep) : "";
+
+    var chips = $("#wellChips");
+    chips.innerHTML = "";
+    var labels = ["разбит", "вялый", "норм", "бодрый", "зверь"];
+    labels.forEach(function (lbl, idx) {
+      var v = idx + 1;
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = lbl;
+      b.dataset.act = "well";
+      b.dataset.val = String(v);
+      if (day.wellbeing === v) {
+        b.style.background = "var(--accent)";
+        b.style.color = "var(--on-accent)";
+      }
+      chips.appendChild(b);
+    });
+
+    var st = checklistState(day);
+    var done = 0;
+    var ul = $("#checklist");
+    ul.innerHTML = "";
+    CHECK.forEach(function (it) {
+      if (st[it.id]) done++;
+      var li = document.createElement("li");
+      li.setAttribute("role", "checkbox");
+      li.setAttribute("aria-checked", st[it.id] ? "true" : "false");
+      li.tabIndex = 0;
+      li.dataset.id = it.id;
+      if (it.auto) li.className = "auto";
+      var box = document.createElement("span");
+      box.className = "box";
+      box.setAttribute("aria-hidden", "true");
+      var lab = document.createElement("span");
+      lab.className = "cl-label";
+      lab.textContent = it.label;
+      li.appendChild(box);
+      li.appendChild(lab);
+      if (it.auto) {
+        var a = document.createElement("span");
+        a.className = "cl-auto";
+        a.textContent = "авто";
+        li.appendChild(a);
+      }
+      ul.appendChild(li);
+    });
+    $("#clCount").textContent = done + " из " + CHECK.length;
+  }
+
+  function renderNutrition() {
+    var day = today();
+    var p = data.profile;
+
+    var wrap = $("#presetChips");
+    wrap.innerHTML = "";
+    data.presets.forEach(function (pr, i) {
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = pr.name + " · " + pr.c + " ккал";
+      b.dataset.act = "preset";
+      b.dataset.i = String(i);
+      wrap.appendChild(b);
+    });
+
+    var tot = $("#todayTotals");
+    tot.innerHTML = "";
+    [["Калории", Math.round(day.food.calories) + " / " + p.targetCalories],
+     ["Белок", Math.round(day.food.protein) + " / " + p.targetProtein + " г"],
+     ["Жиры", Math.round(day.food.fat) + " г"],
+     ["Углеводы", Math.round(day.food.carbs) + " г"],
+     ["Приёмов пищи", String(day.meals || 0)]].forEach(function (row) {
+      var li = document.createElement("li");
+      var a = document.createElement("span");
+      a.textContent = row[0];
+      var v = document.createElement("span");
+      v.className = "val";
+      v.textContent = row[1];
+      li.appendChild(a); li.appendChild(v);
+      tot.appendChild(li);
+    });
+  }
+
+  function renderProgress() {
+    var keys = Object.keys(data.days).sort();
+    var pts = keys.filter(function (k) { return data.days[k].weight != null; })
+      .slice(-30)
+      .map(function (k) { return { date: k, w: data.days[k].weight }; });
+
+    var wrap = $("#sparkWrap");
+    if (pts.length < 2) {
+      wrap.innerHTML = '<div class="small muted">Мало данных для графика.</div>';
+      $("#sparkMeta").textContent = pts.length ? "Записан 1 вес." : "Нет записей.";
+    } else {
+      var vals = pts.map(function (p) { return p.w; });
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      var span = (max - min) || 1;
+      var W = 280, H = 64;
+      var poly = pts.map(function (p, i) {
+        var x = (i / (pts.length - 1)) * W;
+        var y = H - ((p.w - min) / span) * H;
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      wrap.innerHTML = '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="График веса">' +
+        '<polyline points="' + poly + '" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      var last7 = pts.slice(-7).map(function (p) { return p.w; });
+      var avg = last7.reduce(function (a, b) { return a + b; }, 0) / last7.length;
+      var delta = pts[pts.length - 1].w - pts[0].w;
+      $("#sparkMeta").textContent = "Среднее за " + last7.length + " дн: " + avg.toFixed(1) +
+        " кг · изменение: " + (delta >= 0 ? "+" : "") + delta.toFixed(1) + " кг";
+    }
+
+    var hist = $("#weightHistory");
+    hist.innerHTML = "";
+    var rows = keys.filter(function (k) { return data.days[k].weight != null; }).reverse().slice(0, 12);
+    if (!rows.length) {
+      var li = document.createElement("li");
+      li.className = "muted small";
+      li.textContent = "Пока нет записей.";
+      hist.appendChild(li);
+    } else {
+      rows.forEach(function (k) {
+        var li = document.createElement("li");
+        var d = document.createElement("span");
+        d.textContent = k;
+        var v = document.createElement("span");
+        v.className = "val";
+        v.textContent = data.days[k].weight + " кг";
+        var del = document.createElement("button");
+        del.className = "del";
+        del.textContent = "×";
+        del.dataset.act = "delWeight";
+        del.dataset.date = k;
+        del.setAttribute("aria-label", "Удалить запись за " + k);
+        li.appendChild(d); li.appendChild(v); li.appendChild(del);
+        hist.appendChild(li);
+      });
+    }
+  }
+
+  function weekKeys() {
+    var out = [];
+    for (var i = 6; i >= 0; i--) out.push(todayKey(dateOffset(-i)));
+    return out;
+  }
+
+  function metricMet(type, day) {
+    var p = data.profile;
+    if (!day) return false;
+    switch (type) {
+      case "protein": return (day.food.protein || 0) >= p.targetProtein;
+      case "water": return (day.water || 0) >= p.targetWater;
+      case "calories": return (day.food.calories || 0) >= p.targetCalories;
+      case "sleep": return (day.sleep || 0) >= 7;
+      case "train": return (day.workout && day.workout.done.length) > 0;
+      default: return false;
+    }
+  }
+
+  function renderChallenges() {
+    var wrap = $("#challengeList");
+    wrap.innerHTML = "";
+    if (!data.challenges.length) {
+      var empty = document.createElement("div");
+      empty.className = "card";
+      var m = document.createElement("div");
+      m.className = "small muted";
+      m.textContent = "Активных вызовов нет. Добавь 3–4, не больше.";
+      empty.appendChild(m);
+      wrap.appendChild(empty);
+      return;
+    }
+
+    data.challenges.forEach(function (c) {
+      var card = document.createElement("div");
+      card.className = "ch";
+
+      var head = document.createElement("div");
+      head.className = "ch-head";
+      var left = document.createElement("div");
+      var t = document.createElement("div");
+      t.className = "ch-title";
+      t.textContent = c.title;
+      left.appendChild(t);
+      if (c.why) {
+        var w = document.createElement("div");
+        w.className = "ch-why";
+        w.textContent = c.why;
+        left.appendChild(w);
+      }
+      var rm = document.createElement("button");
+      rm.className = "del";
+      rm.textContent = "×";
+      rm.dataset.act = "delChallenge";
+      rm.dataset.id = c.id;
+      rm.setAttribute("aria-label", "Удалить вызов");
+      head.appendChild(left);
+      head.appendChild(rm);
+      card.appendChild(head);
+
+      var streak = document.createElement("div");
+      streak.className = "ch-streak";
+      var meta = document.createElement("div");
+      meta.className = "ch-meta";
+
+      if (c.type === "abstain") {
+        var since = c.lastBreak || c.start;
+        var days = Math.max(0, daysBetween(since, todayKey()));
+        streak.textContent = days + " дн";
+        meta.textContent = "без срыва · лучший " + (c.best || 0) + " дн";
+        var brk = document.createElement("button");
+        brk.className = "action ghost";
+        brk.style.marginTop = "12px";
+        brk.textContent = "Сорвался сегодня";
+        brk.dataset.act = "breakChallenge";
+        brk.dataset.id = c.id;
+        card.appendChild(streak);
+        card.appendChild(meta);
+        card.appendChild(brk);
+      } else {
+        var wk = weekKeys();
+        var hit = wk.filter(function (k) { return metricMet(c.type, data.days[k]); }).length;
+        streak.textContent = hit + " / " + c.target;
+        meta.textContent = "дней на этой неделе";
+        var seg = document.createElement("div");
+        seg.className = "segments";
+        for (var i = 0; i < 7; i++) {
+          var s = document.createElement("span");
+          s.className = "seg" + (i < hit ? " done" : "");
+          seg.appendChild(s);
+        }
+        card.appendChild(streak);
+        card.appendChild(meta);
+        card.appendChild(seg);
+      }
+
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderProfile() {
+    $("#goalCal").value = data.profile.targetCalories;
+    $("#goalProt").value = data.profile.targetProtein;
+    $("#goalWater").value = data.profile.targetWater;
+    $("#goalWeight").value = data.profile.goalWeight != null ? data.profile.goalWeight : "";
+  }
+
+  function renderAll() {
+    renderToday(false);
+    renderNutrition();
+    renderProgress();
+    renderChallenges();
+    renderProfile();
+  }
+
+  /* ---------- ДЕЙСТВИЯ ---------- */
+  function addFood(c, p, f, cb, meals) {
+    var day = today();
+    day.food.calories += num(c);
+    day.food.protein += num(p);
+    day.food.fat += num(f);
+    day.food.carbs += num(cb);
+    day.meals = (day.meals || 0) + (meals === undefined ? 1 : meals);
+    persist();
+    renderToday(false);
+    renderNutrition();
+    renderProgress();
+    renderChallenges();
+  }
+
+  function addWater(ml) {
+    var day = today();
+    day.water = (day.water || 0) + num(ml);
+    persist();
+    renderToday(true);
+    renderNutrition();
+    renderProgress();
+    renderChallenges();
+  }
+
+  function saveWeight(val) {
+    if (!isFinite(val) || val < 20 || val > 400) { toast("Проверь вес: 20–400 кг"); return false; }
+    var day = today();
+    day.weight = Math.round(val * 10) / 10;
+    persist();
+    renderAll();
+    toast("Вес записан");
+    return true;
+  }
+
+  /* ---------- НАВИГАЦИЯ ---------- */
+  function showPage(id) {
+    $$(".page").forEach(function (p) { p.classList.toggle("active", p.id === "page-" + id); });
+    $$(".nav-item").forEach(function (n) {
+      var on = n.dataset.page === id;
+      n.classList.toggle("active", on);
+      if (on) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- ДЫХАНИЕ ---------- */
+  var PHASES = [
+    { label: "вдох", sec: 4, scale: 1.45, ease: "cubic-bezier(.4,0,.5,1)" },
+    { label: "держи", sec: 4, scale: 1.45, ease: "linear" },
+    { label: "выдох", sec: 6, scale: 1.0, ease: "cubic-bezier(.2,0,.3,1)" },
+    { label: "пауза", sec: 2, scale: 1.0, ease: "linear" }
+  ];
+  var breathTimers = [], breathOn = false;
+
+  function stopBreathing() {
+    breathOn = false;
+    breathTimers.forEach(clearTimeout);
+    breathTimers = [];
+    $("#breath").hidden = true;
+    $("#breathCore").style.transform = "scale(1)";
+  }
+
+  function startBreathing(rounds) {
+    rounds = rounds || 5;
+    var box = $("#breath"), core = $("#breathCore"), label = $("#breathLabel"), sub = $("#breathSub");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.hidden = false;
+    breathOn = true;
+    breathTimers.forEach(clearTimeout);
+    breathTimers = [];
+
+    var cycle = PHASES.reduce(function (s, p) { return s + p.sec; }, 0) * 1000;
+
+    function runRound(r) {
+      if (!breathOn) return;
+      if (r >= rounds) { stopBreathing(); return; }
+      sub.textContent = "цикл " + (r + 1) + " из " + rounds;
+      var offset = 0;
+      PHASES.forEach(function (ph) {
+        breathTimers.push(setTimeout(function () {
+          label.textContent = ph.label;
+          if (!reduce) {
+            core.style.transition = "transform " + ph.sec + "s " + ph.ease;
+            core.style.transform = "scale(" + ph.scale + ")";
+          }
+        }, offset));
+        offset += ph.sec * 1000;
+      });
+      breathTimers.push(setTimeout(function () { runRound(r + 1); }, cycle));
+    }
+    runRound(0);
+  }
+
+  /* ---------- СОБЫТИЯ ---------- */
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var act = el.dataset.act;
+
+    if (act === "nav") { showPage(el.dataset.page); return; }
+
+    if (act === "water") { addWater(el.dataset.amt); return; }
+
+    if (act === "preset") {
+      var pr = data.presets[Number(el.dataset.i)];
+      if (pr) { addFood(pr.c, pr.p, pr.f, pr.cb, 1); toast("+" + pr.c + " ккал"); }
+      return;
+    }
+
+    if (act === "sleep") {
+      var inp = $("#sleepInput");
+      var cur = parseFloat(String(inp.value).replace(",", ".")) || 0;
+      var next = Math.max(0, Math.min(24, Math.round((cur + Number(el.dataset.dir) * 0.5) * 10) / 10));
+      inp.value = String(next);
+      var day = today();
+      day.sleep = next || null;
+      persist();
+      renderToday(false);
+      renderChallenges();
+      return;
+    }
+
+    if (act === "well") {
+      var d = today();
+      var v = Number(el.dataset.val);
+      d.wellbeing = d.wellbeing === v ? null : v;
+      persist();
+      renderToday(false);
+      return;
+    }
+
+    if (act === "theme") {
+      data.theme = el.dataset.theme;
+      persist();
+      applyTheme();
+      return;
+    }
+
+    if (act === "delWeight") {
+      var keyDel = el.dataset.date;
+      if (data.days[keyDel]) { data.days[keyDel].weight = null; }
+      persist();
+      renderAll();
+      toast("Запись удалена");
+      return;
+    }
+
+    if (act === "delChallenge") {
+      data.challenges = data.challenges.filter(function (c) { return c.id !== el.dataset.id; });
+      persist();
+      renderChallenges();
+      return;
+    }
+
+    if (act === "breakChallenge") {
+      var c = data.challenges.find(function (x) { return x.id === el.dataset.id; });
+      if (!c) return;
+      var since = c.lastBreak || c.start;
+      var streak = Math.max(0, daysBetween(since, todayKey()));
+      c.best = Math.max(c.best || 0, streak);
+      c.lastBreak = todayKey();
+      persist();
+      renderChallenges();
+      toast("Счётчик сброшен, лучший результат сохранён");
+      return;
+    }
+
+    if (act === "breath") { startBreathing(5); return; }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var li = e.target.closest && e.target.closest(".cl li");
+    if (!li || li.classList.contains("auto")) return;
+    e.preventDefault();
+    toggleCheck(li);
+  });
+
+  function toggleCheck(li) {
+    var day = today();
+    var id = li.dataset.id;
+    day.checklist[id] = !day.checklist[id];
+    persist();
+    renderToday(false);
+    renderChallenges();
+  }
+
+  $("#checklist").addEventListener("click", function (e) {
+    var li = e.target.closest("li");
+    if (!li || li.classList.contains("auto")) return;
+    toggleCheck(li);
+  });
+
+  $("#sleepInput").addEventListener("change", function () {
+    var v = parseFloat(String(this.value).replace(",", "."));
+    var day = today();
+    day.sleep = isFinite(v) && v > 0 && v < 24 ? Math.round(v * 10) / 10 : null;
+    persist();
+    renderToday(false);
+    renderChallenges();
+  });
+
+  $("#addFoodBtn").addEventListener("click", function () {
+    var c = num($("#inCal").value);
+    if (c <= 0) { toast("Введи калории"); return; }
+    if (c > 20000) { toast("Слишком много калорий"); return; }
+    addFood(c, num($("#inProt").value), num($("#inFat").value), num($("#inCarb").value), 1);
+    $("#inCal").value = ""; $("#inProt").value = ""; $("#inFat").value = ""; $("#inCarb").value = "";
+    updateLiveHint();
+    toast("Добавлено");
+  });
+
+  function updateLiveHint() {
+    var c = num($("#inCal").value);
+    var p = num($("#inProt").value);
+    var day = today();
+    var left = data.profile.targetCalories - day.food.calories - c;
+    $("#liveHint").textContent = c > 0
+      ? "После добавления останется " + Math.max(0, Math.round(left)) + " ккал"
+      : "";
+  }
+  ["inCal", "inProt", "inFat", "inCarb"].forEach(function (id) {
+    $("#" + id).addEventListener("input", updateLiveHint);
+  });
+
+  $("#repeatYesterday").addEventListener("click", function () {
+    var y = getDay(todayKey(dateOffset(-1)));
+    if (!y || y.food.calories <= 0) { toast("Вчера ничего не записано"); return; }
+    addFood(y.food.calories, y.food.protein, y.food.fat, y.food.carbs, y.meals || 1);
+    toast("Вчерашний день скопирован");
+  });
+
+  $("#saveWeightBtn").addEventListener("click", function () {
+    var v = parseFloat(String($("#weightInput").value).replace(",", "."));
+    if (saveWeight(v)) $("#weightInput").value = "";
+  });
+
+  $("#addChallengeBtn").addEventListener("click", function () {
+    var title = $("#chTitle").value.trim();
+    if (!title) { toast("Назови вызов"); return; }
+    var type = $("#chType").value;
+    var target = Math.max(1, Math.min(7, num($("#chTarget").value) || 6));
+    var c = {
+      id: "c" + Date.now(),
+      type: type,
+      title: title,
+      why: $("#chWhy").value.trim(),
+      target: target,
+      start: todayKey(),
+      lastBreak: null,
+      best: 0
+    };
+    data.challenges.push(c);
+    persist();
+    $("#chTitle").value = ""; $("#chWhy").value = "";
+    renderChallenges();
+    toast("Вызов добавлен");
+  });
+
+  $("#saveGoalsBtn").addEventListener("click", function () {
+    var cal = num($("#goalCal").value);
+    var prot = num($("#goalProt").value);
+    var water = num($("#goalWater").value);
+    var gw = parseFloat(String($("#goalWeight").value).replace(",", "."));
+    if (cal < 800 || cal > 8000) { toast("Калории: 800–8000"); return; }
+    if (prot < 40 || prot > 400) { toast("Белок: 40–400 г"); return; }
+    if (water < 500 || water > 10000) { toast("Вода: 500–10000 мл"); return; }
+    data.profile.targetCalories = Math.round(cal);
+    data.profile.targetProtein = Math.round(prot);
+    data.profile.targetWater = Math.round(water);
+    data.profile.goalWeight = isFinite(gw) && gw >= 20 && gw <= 400 ? Math.round(gw * 10) / 10 : null;
+    persist();
+    renderAll();
+    toast("Цели сохранены");
+  });
+
+  $("#exportBtn").addEventListener("click", async function () {
+    var backup = { application: "Mass 2.0", version: SCHEMA, exportedAt: new Date().toISOString(), data: data };
+    var text = JSON.stringify(backup, null, 2);
+    try {
+      var file = new File([text], "mass-backup.json", { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Mass backup" });
+        return;
+      }
+    } catch (e) {}
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "mass-backup.json"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  $("#importBtn").addEventListener("click", function () { $("#importFile").click(); });
+
+  $("#importFile").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(reader.result);
+        var payload = parsed && parsed.data ? parsed.data : parsed;
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("shape");
+        if (payload.weights && !Array.isArray(payload.weights)) throw new Error("weights");
+        data = normalize(payload);
+        persist();
+        applyTheme();
+        renderAll();
+        toast("Данные восстановлены");
+      } catch (err) {
+        toast("Файл не подошёл");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  $("#resetTodayBtn").addEventListener("click", function () {
+    if (!confirm("Очистить все записи за сегодня?")) return;
+    delete data.days[todayKey()];
+    persist();
+    renderAll();
+    toast("Сегодня очищено");
+  });
+
+  $("#breathExit").addEventListener("click", stopBreathing);
+
+  /* ---------- СТАРТ ---------- */
+  $("#todayDate").textContent = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(new Date());
+  applyTheme();
+  renderAll();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
